@@ -1,7 +1,9 @@
 package tls_client_cffi_src
 
 import (
+	"encoding/json"
 	"io"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -66,5 +68,53 @@ func TestBuildResponseRawFlag(t *testing.T) {
 	}
 	if on.Body != "hello" || off.Body != "hello" {
 		t.Fatalf("body changed: %q / %q", on.Body, off.Body)
+	}
+}
+
+func TestBuildRawResponseHeadUsesRawHeadersInWireOrder(t *testing.T) {
+	resp := &http.Response{
+		Proto:  "HTTP/1.1",
+		Status: "200 OK",
+		Header: http.Header{"X-Lower": {"1", "3"}, "Content-Type": {"text/plain"}},
+		RawHeaders: []http.RawHeader{
+			{Name: "x-lower", Value: "1"},
+			{Name: "Content-Type", Value: "text/plain"},
+			{Name: "x-lower", Value: "3"},
+		},
+	}
+	want := "HTTP/1.1 200 OK\r\nx-lower: 1\r\nContent-Type: text/plain\r\nx-lower: 3\r\n\r\n"
+	if got := buildRawResponseHead(resp); got != want {
+		t.Fatalf("got %q\nwant %q", got, want)
+	}
+}
+
+func TestBuildResponseRawHeaders(t *testing.T) {
+	resp := newTestResponse()
+	resp.RawHeaders = []http.RawHeader{{Name: "content-type", Value: "text/plain"}, {Name: "X-A", Value: "1"}}
+	out, cErr := BuildResponse("", false, resp, nil, RequestInput{})
+	if cErr != nil {
+		t.Fatal(cErr)
+	}
+	want := [][2]string{{"content-type", "text/plain"}, {"X-A", "1"}}
+	if !reflect.DeepEqual(out.RawHeaders, want) {
+		t.Fatalf("RawHeaders = %v, want %v", out.RawHeaders, want)
+	}
+
+	none, cErr := BuildResponse("", false, newTestResponse(), nil, RequestInput{})
+	if cErr != nil {
+		t.Fatal(cErr)
+	}
+	if none.RawHeaders != nil {
+		t.Fatalf("RawHeaders = %v without capture", none.RawHeaders)
+	}
+}
+
+func TestBuildTlsClientTransportHeaderOptions(t *testing.T) {
+	var in RequestInput
+	if err := json.Unmarshal([]byte(`{"transportOptions":{"lenientResponseHeaders":true,"captureRawResponseHeaders":true}}`), &in); err != nil {
+		t.Fatal(err)
+	}
+	if !in.TransportOptions.LenientResponseHeaders || !in.TransportOptions.CaptureRawResponseHeaders {
+		t.Fatalf("transportOptions = %+v", in.TransportOptions)
 	}
 }

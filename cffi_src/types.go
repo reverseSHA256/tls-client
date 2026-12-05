@@ -165,6 +165,16 @@ type TransportOptions struct {
 	// the request has been written, over HTTP/1.1 and HTTP/2. Zero means no
 	// timeout.
 	ResponseHeaderTimeout time.Duration `json:"responseHeaderTimeout"`
+	// LenientResponseHeaders skips malformed header lines in HTTP/1.x
+	// responses instead of failing the request. Like all transport
+	// options it must be set when the session is created.
+	LenientResponseHeaders bool `json:"lenientResponseHeaders"`
+	// CaptureRawResponseHeaders adds "rawHeaders" to the response: the
+	// header fields as received, as [name, value] pairs in wire order
+	// (original case over HTTP/1.x, lowercase over HTTP/2, not set over
+	// HTTP/3). With withRawResponse, rawResponse then uses them too. Must
+	// be set when the session is created.
+	CaptureRawResponseHeaders bool `json:"captureRawResponseHeaders"`
 }
 
 type PriorityFrames struct {
@@ -221,9 +231,15 @@ type Response struct {
 	UsedProtocol string              `json:"usedProtocol"`
 	Bandwidth    *BandwidthUsage     `json:"bandwidth,omitempty"`
 	// RawResponse is the status line and headers as HTTP/1.1 text, set when
-	// the request had withRawResponse. Header names are canonical and sorted.
+	// the request had withRawResponse. Headers are in wire order and case
+	// when the session captures raw headers (captureRawResponseHeaders),
+	// otherwise canonical and sorted.
 	RawResponse string `json:"rawResponse,omitempty"`
-	Status      int    `json:"status"`
+	// RawHeaders are the response header fields as received, as
+	// [name, value] pairs, set when the session has
+	// captureRawResponseHeaders.
+	RawHeaders [][2]string `json:"rawHeaders,omitempty"`
+	Status     int         `json:"status"`
 }
 
 // BandwidthUsage is measured on the raw connection, so TLS and header overhead are included.

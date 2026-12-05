@@ -285,6 +285,12 @@ func BuildResponse(sessionId string, withSession bool, resp *http.Response, cook
 		response.Target = resp.Request.URL.String()
 	}
 
+	if resp.RawHeaders != nil {
+		response.RawHeaders = make([][2]string, len(resp.RawHeaders))
+		for i, h := range resp.RawHeaders {
+			response.RawHeaders[i] = [2]string{h.Name, h.Value}
+		}
+	}
 	if input.WithRawResponse {
 		response.RawResponse = buildRawResponseHead(resp)
 	}
@@ -390,6 +396,9 @@ func getTlsClient(requestInput RequestInput, sessionId string, withSession bool)
 			ReadIdleTimeout:        requestInput.TransportOptions.ReadIdleTimeout,
 			PingTimeout:            requestInput.TransportOptions.PingTimeout,
 			ResponseHeaderTimeout:  requestInput.TransportOptions.ResponseHeaderTimeout,
+
+			LenientResponseHeaders:    requestInput.TransportOptions.LenientResponseHeaders,
+			CaptureRawResponseHeaders: requestInput.TransportOptions.CaptureRawResponseHeaders,
 			// RootCAs:                requestInput.TransportOptions.RootCAs,
 		}
 

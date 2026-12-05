@@ -49,6 +49,16 @@ type TransportOptions struct {
 	ReadBufferSize         int   // If zero, a default (currently 4KB) is used.
 	DisableKeepAlives      bool
 	DisableCompression     bool
+	// LenientResponseHeaders skips malformed header lines in HTTP/1.x
+	// responses (for example a name with characters not allowed in a
+	// header name) instead of failing the request with "malformed MIME
+	// header line". HTTP/2 and HTTP/3 responses are not affected.
+	LenientResponseHeaders bool
+	// CaptureRawResponseHeaders fills http.Response.RawHeaders with the
+	// response header fields as received: original case and wire order
+	// over HTTP/1.x, lowercase and arrival order over HTTP/2. Not filled
+	// for HTTP/3. Response.Header is filled as usual either way.
+	CaptureRawResponseHeaders bool
 }
 
 type (
